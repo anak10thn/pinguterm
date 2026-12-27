@@ -1,0 +1,11 @@
+[Unit]
+Description=PinguTerm: layar mati otomatis kalau tidak ada input (SCREEN_SLEEP di /etc/pinguterm/pinguterm.conf)
+
+[Service]
+ExecStart=/usr/local/bin/pinguterm --sleepd
+ExecStopPost=/bin/sh -c 'for f in /sys/class/graphics/fb*/blank; do echo 0 > "$f" 2>/dev/null; done; true'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

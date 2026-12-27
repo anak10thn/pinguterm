@@ -1,0 +1,10 @@
+[Unit]
+Description=PinguTerm: terapkan setelan (CPU governor, ulang tombol, keymap tmux)
+After=multi-user.target console-setup.service keyboard-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pinguterm --boot
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Wrapper perintah `pinguterm` (TUI pengaturan PinguTerm)
+export PYTHONPATH=/usr/local/lib/pinguterm/app${PYTHONPATH:+:$PYTHONPATH}
+exec /usr/bin/python3 -m pinguterm "$@"

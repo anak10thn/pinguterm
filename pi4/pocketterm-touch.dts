@@ -1,0 +1,26 @@
+/dts-v1/;
+/plugin/;
+/* PocketTerm35: touch GT911 di i2c1 alamat 0x5d, INT = GPIO4 (overlay -4b Waveshare pakai 0x14 → gagal)
+ * Build: dtc -@ -I dts -O dtb -o pocketterm-touch.dtbo pocketterm-touch.dts → /boot/firmware/overlays/ */
+/ {
+	compatible = "brcm,bcm2835";
+	fragment@0 {
+		target = <&i2c1>;
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+			gt911@5d {
+				compatible = "goodix,gt911";
+				reg = <0x5d>;
+				interrupt-parent = <&gpio>;
+				interrupts = <4 2>;
+				irq-gpios = <&gpio 4 0>;
+				touchscreen-size-x = <640>;
+				touchscreen-size-y = <480>;
+				touchscreen-x-mm = <70>;
+				touchscreen-y-mm = <53>;
+			};
+		};
+	};
+};

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PinguTerm – Wiring daya + LCD</title>
+<style>
+  :root { --bg:#14171c; --panel:#1d2128; --line:#2c323c; --txt:#e6e8eb; --mut:#9aa3ad; --warn:#ffb347; --bad:#ff6b6b; --ok:#5fd38d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:18px 24px 6px; }
+  h1 { margin:0; font-size:22px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  .sub { color:var(--mut); margin:4px 0 0; }
+  main { padding:12px 24px 40px; display:grid; gap:18px; grid-template-columns: minmax(0,1fr) 420px; }
+  @media (max-width:1200px){ main { grid-template-columns: 1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  svg { width:100%; height:auto; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:6px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--mut); font-weight:600; }
+  tr.row { cursor:pointer; }
+  tr.row:hover, tr.row.hl { background:#262c35; }
+  tr.done td { color:var(--mut); text-decoration:line-through; }
+  tr.done td:first-child { text-decoration:none; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:6px; border:1px solid #0006; }
+  .pin { font-variant-numeric:tabular-nums; font-weight:700; }
+  .warn { border-left:4px solid var(--warn); padding:8px 12px; background:#2a2418; border-radius:6px; margin:8px 0; }
+  .bad { border-left-color:var(--bad); background:#2a1a1a; }
+  .okb { border-left-color:var(--ok); background:#18261d; }
+  ol, ul { margin:6px 0; padding-left:22px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
+  pre { background:#0f1216; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; position:relative; }
+  button { background:#2f6feb; color:#fff; border:0; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; }
+  button.ghost { background:#2c323c; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .prog { color:var(--mut); }
+  .wire { fill:none; stroke-width:3.2; stroke-linecap:round; opacity:.9; transition:opacity .15s, stroke-width .15s; }
+  svg.focus .wire { opacity:.12; }
+  svg.focus .wire.hl { opacity:1; stroke-width:5; }
+  .wire.done { stroke-dasharray:2 7; }
+  .lbl { fill:var(--txt); font-size:11px; }
+  .mut { fill:var(--mut); }
+  .full { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PinguTerm: kabel baterai → charger → Orange Pi Zero 3 → LCD 3.5"</h1>
+  <p class="sub">Bagian 1 = daya, bagian 2 = data LCD (bus 8-bit paralel, 16 kabel). Arahkan kursor atau klik baris tabel untuk menyorot kabelnya. Centang yang sudah terpasang (tersimpan di browser). Status: <b>rancangan, belum dites di hardware</b>.</p>
+</header>
+
+<main>
+  <section class="card full" id="daya">
+    <h2>1. Daya: baterai → modul charger → saklar → Orange Pi</h2>
+    <svg viewBox="0 0 1100 430" aria-label="Diagram daya">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3ad"/></marker>
+      </defs>
+      <!-- baterai -->
+      <g font-size="13" fill="#e6e8eb">
+        <rect x="30" y="40" width="190" height="90" rx="10" fill="#2b3340" stroke="#7d8590"/>
+        <text x="125" y="72" text-anchor="middle" font-weight="700">LiPo #1  3.7V</text>
+        <text x="125" y="92" text-anchor="middle" fill="#9aa3ad">55×35×10 mm</text>
+        <text x="125" y="112" text-anchor="middle" fill="#9aa3ad">(cek PCB proteksi)</text>
+        <rect x="30" y="230" width="190" height="90" rx="10" fill="#2b3340" stroke="#7d8590"/>
+        <text x="125" y="262" text-anchor="middle" font-weight="700">LiPo #2  3.7V</text>
+        <text x="125" y="282" text-anchor="middle" fill="#9aa3ad">55×35×10 mm</text>
+        <text x="125" y="302" text-anchor="middle" fill="#9aa3ad">(cek PCB proteksi)</text>
+        <text x="125" y="360" text-anchor="middle" fill="#ffb347">PARALEL: selisih tegangan &lt; 0.05 V</text>
+
+        <!-- modul charger -->
+        <rect x="380" y="110" width="220" height="150" rx="10" fill="#151515" stroke="#c9a227"/>
+        <text x="480" y="155" text-anchor="middle" font-weight="700">Modul charger</text>
+        <text x="480" y="173" text-anchor="middle" fill="#9aa3ad">(IP5306) 25 × 20 mm</text>
+        <rect x="560" y="170" width="40" height="40" rx="5" fill="#888"/><text x="580" y="195" text-anchor="middle" fill="#000" font-size="11">USB-C</text>
+        <circle cx="400" cy="200" r="7" fill="#ffd76a"/><text x="414" y="205">B+</text>
+        <circle cx="400" cy="235" r="7" fill="#ffd76a"/><text x="414" y="240">B−</text>
+        <circle cx="500" cy="252" r="7" fill="#ffd76a"/><text x="512" y="257">K (opsional)</text>
+        <circle cx="560" cy="120" r="7" fill="#ffd76a"/><text x="545" y="102" text-anchor="end">OUT 5V</text>
+        <circle cx="590" cy="120" r="7" fill="#ffd76a"/><text x="600" y="102">G</text>
+        <text x="660" y="190" fill="#9aa3ad" font-size="12">← colok charger</text>
+        <text x="660" y="206" fill="#9aa3ad" font-size="12">(dinding kiri)</text>
+
+        <!-- saklar + elco -->
+        <rect x="690" y="40" width="90" height="46" rx="8" fill="#2b3340" stroke="#7d8590"/><text x="735" y="68" text-anchor="middle" font-weight="700">SAKLAR</text>
+        <rect x="830" y="40" width="90" height="46" rx="8" fill="#2b3340" stroke="#7d8590"/><text x="875" y="61" text-anchor="middle" font-weight="700">ELCO</text><text x="875" y="78" text-anchor="middle" fill="#9aa3ad" font-size="11">1000µF 16V</text>
+
+        <!-- OPi -->
+        <rect x="960" y="110" width="120" height="150" rx="10" fill="#13361f" stroke="#2e7d4f"/>
+        <text x="1020" y="140" text-anchor="middle" font-weight="700" fill="#9be7b3">Orange Pi</text>
+        <circle cx="975" cy="180" r="8" fill="#ffd76a"/><text x="990" y="185">pin 4 (5V)</text>
+        <circle cx="975" cy="230" r="8" fill="#ffd76a"/><text x="990" y="235">pin 6 (GND)</text>
+      </g>
+      <g fill="none" stroke-width="4" stroke-linecap="round">
+        <!-- plus baterai -->
+        <path d="M220,70 C300,70 300,200 393,200" stroke="#ff1744"/>
+        <path d="M220,260 C290,260 300,200 393,200" stroke="#ff1744"/>
+        <!-- minus baterai -->
+        <path d="M220,110 C330,110 320,235 393,235" stroke="#666"/>
+        <path d="M220,300 C330,300 320,235 393,235" stroke="#666"/>
+        <!-- 5V -->
+        <path d="M560,113 L560,63 L690,63" stroke="#ff1744"/>
+        <path d="M780,63 L830,63" stroke="#ff1744"/>
+        <path d="M920,63 C950,63 940,180 967,180" stroke="#ff1744"/>
+        <!-- GND -->
+        <path d="M597,120 L640,120 L640,380 L940,380 C955,380 955,230 967,230" stroke="#666"/>
+        <path d="M875,86 L875,380" stroke="#666" stroke-dasharray="6 5"/>
+      </g>
+      <g font-size="12" fill="#9aa3ad">
+        <text x="885" y="330">kaki − elco (pendek) ke GND</text>
+        <text x="245" y="160" fill="#ff8a8a">merah (+)</text>
+        <text x="245" y="215" fill="#bbb">hitam (−)</text>
+        <text x="620" y="55" fill="#ff8a8a">5V</text>
+        <text x="700" y="398">GND</text>
+      </g>
+    </svg>
+    <div class="warn"><b>Nama pad modul belum dipastikan.</b> Dari foto yang kebaca baru "+", "K", "G". Biasanya B+/B− = baterai, OUT/5V dan G/GND = output. Konfirmasi dengan foto close-up dua sisi modul sebelum solder.</div>
+    <div class="bar"><span class="prog" id="prog2"></span></div>
+    <table id="tbl2">
+      <thead><tr><th></th><th>Langkah</th><th>Catatan</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="warn bad"><b>Jangan</b> colok charger ke USB-C Orange Pi waktu memakai baterai. Ngecas selalu lewat USB-C modul charger. Pin 5V Orange Pi tidak punya proteksi polaritas: plus–minus terbalik sebentar saja bisa merusak.</div>
+  </section>
+
+  <h2 style="grid-column:1/-1;margin:6px 0 -6px">2. Data: Orange Pi → LCD</h2>
+  <section class="card">
+    <h2>Diagram</h2>
+    <svg id="dia" viewBox="0 0 1100 640" aria-label="Diagram kabel"></svg>
+    <p class="sub">LCD digambar dari <b>belakang</b> (sisi PCB biru, pin menghadap kamu), sama seperti fotomu. Header Orange Pi digambar dengan pin 1 di atas: cari <b>pad kotak / tanda segitiga</b> di PCB untuk pin 1. Kolom kiri = pin ganjil, kolom kanan = pin genap.</p>
+  </section>
+
+  <section class="card">
+    <h2>Daftar sambungan</h2>
+    <div class="bar">
+      <span class="prog" id="prog"></span>
+      <button class="ghost" id="reset">Reset centang</button>
+    </div>
+    <table id="tbl">
+      <thead><tr><th></th><th>LCD (header)</th><th>Pin OPi</th><th>GPIO</th><th>Warna saran</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Jangan disambung</h2>
+    <div class="warn bad"><b>Pin 3.3V di shield</b>: shield punya regulator AMS1117 sendiri. Kalau disambung ke 3.3V Orange Pi, dua regulator saling tabrak.</div>
+    <div class="warn bad"><b>OPi pin 7, 11, 13</b> (PC9, PC6, PC5): pin 7 tersambung ke PMU, pin 11/13 pin strap boot. Bisa bikin gagal boot.</div>
+    <div class="warn">Di shield juga dibiarkan kosong: <b>F_CS, RESET, SD_SS/DI/DO/SCK</b>, dua pin paling kiri J2, dua pin paling kanan J1, pin paling kiri J4.</div>
+  </section>
+
+  <section class="card">
+    <h2>Sebelum menyalakan</h2>
+    <ol>
+      <li><b>Matikan Orange Pi</b> waktu memasang kabel.</li>
+      <li>Cek <b>5V (pin 4)</b> dan <b>GND (pin 6)</b> tiga kali. Pin 5V Orange Pi tidak punya proteksi polaritas.</li>
+      <li>Di casing, pin header Orange Pi menghadap ke bawah dan jaraknya ke pelat ±7 mm: pakai <b>Dupont siku</b> atau solder kabel. Untuk tes di meja, Dupont lurus tidak masalah.</li>
+      <li>Opsional: ukur <b>kaki 20 IC U1 (SM245TS)</b> ke GND dengan hanya 5V+GND tersambung. ≈3.3 V = aman, ≈5 V = mungkin masih jalan, tapi perlu dites.</li>
+    </ol>
+    <div class="warn okb">CS boleh langsung ke GND (hemat 1 GPIO). Kalau begitu, hapus baris <code>cs-gpios</code> di overlay.</div>
+  </section>
+
+  <section class="card full">
+    <h2>Tes di Armbian</h2>
+    <ol>
+      <li>Cek driver ada: <code>modinfo fb_ili9486 fb_ili9481</code> (kalau "not found", kernel perlu dibuild, kabari).</li>
+      <li>Simpan overlay di bawah sebagai <code>uno-tft.dts</code>, lalu <code>sudo armbian-add-overlay uno-tft.dts &amp;&amp; sudo reboot</code>.</li>
+      <li>Cek: <code>dmesg | grep -iE "fb|ili"</code> dan <code>ls /dev/fb*</code>.</li>
+      <li>Tes gambar: <code>cat /dev/urandom &gt; /dev/fb1</code>. Bintik warna-warni = jalan. Putih terus = ganti <code>ilitek,ili9486</code> → <code>ilitek,ili9481</code>, pasang ulang, reboot.</li>
+      <li>Pindah console ke LCD: <code>con2fbmap 1 1</code>.</li>
+    </ol>
+    <div class="bar"><b>uno-tft.dts</b> <button id="copy">Salin</button><span class="prog" id="copied"></span></div>
+<pre id="dts">/dts-v1/;
+/plugin/;
+/ {
+    compatible = "allwinner,sun50i-h616";
+
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            uno_tft: uno-tft {
+                compatible = "ilitek,ili9486";      /* atau "ilitek,ili9481" */
+                buswidth = &lt;8&gt;;
+                regwidth = &lt;8&gt;;
+                width = &lt;320&gt;;
+                height = &lt;480&gt;;
+                rotate = &lt;90&gt;;                     /* landscape 480x320 */
+                bgr;                               /* hapus kalau merah/biru tertukar */
+                fps = &lt;30&gt;;
+                txbuflen = &lt;32768&gt;;
+                /* D0..D7 = PH2..PH9 */
+                db-gpios = &lt;&amp;pio 7 2 0&gt;, &lt;&amp;pio 7 3 0&gt;, &lt;&amp;pio 7 4 0&gt;, &lt;&amp;pio 7 5 0&gt;,
+                           &lt;&amp;pio 7 6 0&gt;, &lt;&amp;pio 7 7 0&gt;, &lt;&amp;pio 7 8 0&gt;, &lt;&amp;pio 7 9 0&gt;;
+                dc-gpios    = &lt;&amp;pio 2 7 0&gt;;   /* PC7  = RS  */
+                wr-gpios    = &lt;&amp;pio 2 8 1&gt;;   /* PC8  = WR  (active low) */
+                reset-gpios = &lt;&amp;pio 2 10 1&gt;;  /* PC10 = RST (active low) */
+                cs-gpios    = &lt;&amp;pio 2 11 1&gt;;  /* PC11 = CS  (active low) */
+                debug = &lt;0&gt;;
+            };
+        };
+    };
+};</pre>
+    <p class="sub">Overlay ini disusun dari dokumentasi fbtft dan belum pernah dicoba di H618. Kernel ≥ 6.12 mungkin butuh node pinctrl tambahan (lihat <code>research/02-orangepi-zero3-lcd.md</code> §3.5).</p>
+  </section>
+</main>
+
+<script>
+// ---------- data ----------
+// Header OPi 26-pin: [pin, nama]
+const OPI = {1:"3.3V",2:"5V",3:"PH5",4:"5V",5:"PH4",6:"GND",7:"PC9 ✗",8:"PH2",9:"GND",10:"PH3",11:"PC6 ✗",12:"PC11",
+  13:"PC5 ✗",14:"GND",15:"PC8",16:"PC15",17:"3.3V",18:"PC14",19:"PH7",20:"GND",21:"PH8",22:"PC7",23:"PH6",24:"PH9",25:"GND",26:"PC10"};
+// Header shield (urutan kiri→kanan, dilihat dari belakang seperti di foto)
+const LCD = {
+  J2: ["–","–","LCD_D2","LCD_D3","LCD_D4","LCD_D5","LCD_D6","LCD_D7"],
+  J1: ["LCD_D0","LCD_D1","SD_SS","SD_DI","SD_DO","SD_SCK","–","–"],
+  J3: ["F_CS","LCD_RST","LCD_CS","LCD_RS","LCD_WR","LCD_RD"],
+  J4: ["–","GND","GND","5V","3.3V","RESET"],
+};
+// Sambungan: [label shield, header, index, pin OPi, warna, nama warna]
+const W = [
+  ["LCD_D0","J1",0, 8, "#8b5a2b","coklat"],
+  ["LCD_D1","J1",1,10, "#e53935","merah"],
+  ["LCD_D2","J2",2, 5, "#fb8c00","oranye"],
+  ["LCD_D3","J2",3, 3, "#fdd835","kuning"],
+  ["LCD_D4","J2",4,23, "#43a047","hijau"],
+  ["LCD_D5","J2",5,19, "#1e88e5","biru"],
+  ["LCD_D6","J2",6,21, "#8e24aa","ungu"],
+  ["LCD_D7","J2",7,24, "#9e9e9e","abu"],
+  ["LCD_RS","J3",3,22, "#ffffff","putih"],
+  ["LCD_WR","J3",4,15, "#00bcd4","cyan"],
+  ["LCD_RST","J3",1,26, "#ec407a","pink"],
+  ["LCD_CS","J3",2,12, "#c0ca33","hijau muda"],
+  ["LCD_RD","J3",5,17, "#ff8a65","oranye muda (3.3V)"],
+  ["5V","J4",3, 4, "#ff1744","MERAH (daya)"],
+  ["GND","J4",1, 6, "#212121","HITAM (daya)"],
+  ["GND","J4",2, 9, "#424242","hitam (GND kedua)"],
+];
+
+// ---------- geometri ----------
+const NS="http://www.w3.org/2000/svg", svg=document.getElementById("dia");
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+const txt=(x,y,s,a={})=>{const t=el("text",Object.assign({x,y,class:"lbl"},a));t.textContent=s;return t;};
+
+// papan LCD (belakang)
+const B={x:30,y:70,w:560,h:500};
+el("rect",{x:B.x,y:B.y,width:B.w,height:B.h,rx:10,fill:"#1f3f8f",stroke:"#3a64c8"});
+txt(B.x+B.w/2,B.y+B.h/2-10,'3.5" TFT LCD Shield',{"text-anchor":"middle","font-size":22,fill:"#cfd8ff",opacity:.55});
+txt(B.x+B.w/2,B.y+B.h/2+16,'tampak BELAKANG',{"text-anchor":"middle","font-size":13,fill:"#cfd8ff",opacity:.55});
+el("rect",{x:B.x+150,y:B.y+250,width:40,height:28,fill:"#111",rx:2}); txt(B.x+170,B.y+295,"U1",{"text-anchor":"middle",class:"lbl mut"});
+el("rect",{x:B.x+205,y:B.y+250,width:40,height:28,fill:"#111",rx:2}); txt(B.x+225,B.y+295,"U2",{"text-anchor":"middle",class:"lbl mut"});
+el("rect",{x:B.x+470,y:B.y+230,width:70,height:80,fill:"#bbb",opacity:.35,rx:3}); txt(B.x+505,B.y+325,"microSD",{"text-anchor":"middle",class:"lbl mut"});
+
+const P=24; // pitch
+const H = { // posisi header: x awal, y, label di bawah/atas
+  J2:{x:B.x+60, y:B.y+28, up:false},
+  J1:{x:B.x+290,y:B.y+28, up:false},
+  J3:{x:B.x+80, y:B.y+B.h-28, up:true},
+  J4:{x:B.x+290,y:B.y+B.h-28, up:true},
+};
+const lcdXY={};
+for (const [h,pins] of Object.entries(LCD)) {
+  const g=H[h];
+  el("rect",{x:g.x-14,y:g.y-12,width:pins.length*P+4,height:24,rx:3,fill:"#c9a227",opacity:.25,stroke:"#c9a227"});
+  txt(g.x-22,g.y+4,h,{"text-anchor":"end","font-weight":700,fill:"#ffd76a"});
+  pins.forEach((name,i)=>{
+    const x=g.x+i*P, y=g.y;
+    lcdXY[h+i]=[x,y];
+    const used=W.some(w=>w[1]===h&&w[2]===i);
+    el("rect",{x:x-6,y:y-6,width:12,height:12,rx:2,fill:used?"#ffd76a":"#6b5a22",stroke:"#000"});
+    const ty=g.up? y-16 : y+18;
+    txt(x,ty,name,{transform:`rotate(${g.up?-90:90} ${x} ${ty})`,"text-anchor":"start","font-size":10.5,class:"lbl"+(used?"":" mut"),
+      fill: name==="3.3V"?"#ff8a8a":undefined});
+  });
+}
+
+// header OPi (label di kanan supaya kiri bebas untuk kabel)
+const O={x:740,y:110,p:24};
+el("rect",{x:O.x-24,y:O.y-24,width:345,height:13*O.p+68,rx:10,fill:"#13361f",stroke:"#2e7d4f"});
+txt(O.x+150,O.y+13*O.p+14,"Orange Pi Zero 3 – header 26 pin",{"text-anchor":"middle","font-weight":700,fill:"#9be7b3"});
+txt(O.x+150,O.y+13*O.p+30,"bulatan kiri = pin ganjil, kanan = pin genap",{"text-anchor":"middle",class:"lbl mut","font-size":10});
+const opiXY={};
+const col=(nm,used,bad)=> bad?"#ff8a8a":(nm==="5V"||nm==="3.3V")?"#ff9e9e":nm==="GND"?"#bbb":used?"#e6e8eb":"#7d8590";
+for (let r=0;r<13;r++){
+  for (let c=0;c<2;c++){
+    const pin=r*2+c+1, x=O.x+c*30, y=O.y+r*O.p;
+    opiXY[pin]=[x,y];
+    const used=W.some(w=>w[3]===pin), bad=OPI[pin].includes("✗");
+    el(pin===1?"rect":"circle", pin===1?{x:x-9,y:y-9,width:18,height:18,fill:used?"#ffd76a":"#8a93a6",stroke:"#fff"}:{cx:x,cy:y,r:9,fill:bad?"#7a2a2a":(used?"#ffd76a":"#3d4a43"),stroke:"#000"});
+    txt(x,y+3.5,pin,{"text-anchor":"middle","font-size":9,fill:"#000","font-weight":700});
+    const nm=OPI[pin];
+    txt(O.x+(c===0?130:225),y+4,`${pin}  ${nm}`,{"font-size":11,fill:col(nm,used,bad),"font-weight":used?700:400});
+  }
+}
+txt(O.x-14,O.y-12,"pin 1 = pad kotak ▼",{class:"lbl mut","font-size":10});
+
+// kabel: pin ganjil masuk dari kiri, pin genap lewat jalur di kanan header
+const wires=[]; let k=0;
+W.forEach((w,i)=>{
+  const [a,b]=[lcdXY[w[1]+w[2]],opiXY[w[3]]];
+  const top = w[1]==="J1"||w[1]==="J2";
+  const c1=[a[0], top? a[1]-30-i*2 : a[1]+30+i*2];
+  let d;
+  if (w[3]%2===1) {
+    d=`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${O.x-120},${b[1]} ${O.x-40},${b[1]} L${b[0]},${b[1]}`;
+  } else {
+    const lx=O.x+48+k*9, ty=O.y-62-k*2.5; k++;
+    d=`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${O.x-140},${ty} ${O.x-40},${ty} L${lx-6},${ty} Q${lx},${ty} ${lx},${ty+6} L${lx},${b[1]-6} Q${lx},${b[1]} ${lx-6},${b[1]} L${b[0]},${b[1]}`;
+  }
+  const p=el("path",{d,class:"wire",stroke:w[4]});
+  if (w[4]==="#212121"||w[4]==="#424242") p.setAttribute("stroke","#6a6a6a");
+  wires.push(p);
+});
+// pin digambar ulang di atas kabel
+for (const [pin,[x,y]] of Object.entries(opiXY)) if (W.some(w=>w[3]==pin)) {
+  el("circle",{cx:x,cy:y,r:9,fill:"#ffd76a",stroke:"#000"}); txt(x,y+3.5,pin,{"text-anchor":"middle","font-size":9,fill:"#000","font-weight":700});
+}
+
+// ---------- tabel + checklist ----------
+const KEY="pinguterm-wiring-v1", done=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"));
+const tb=document.querySelector("#tbl tbody");
+W.forEach((w,i)=>{
+  const tr=document.createElement("tr"); tr.className="row";
+  tr.innerHTML=`<td><input type="checkbox"></td><td><b>${w[0]}</b> <span style="color:var(--mut)">${w[1]}</span></td>
+    <td class="pin">${w[3]}</td><td>${OPI[w[3]]}</td><td><span class="sw" style="background:${w[4]}"></span>${w[5]}</td>`;
+  const cb=tr.querySelector("input");
+  const apply=()=>{tr.classList.toggle("done",cb.checked); wires[i].classList.toggle("done",cb.checked);};
+  cb.checked=done.has(i); apply();
+  cb.addEventListener("change",()=>{cb.checked?done.add(i):done.delete(i);localStorage.setItem(KEY,JSON.stringify([...done]));apply();prog();});
+  const on=()=>{svg.classList.add("focus");wires[i].classList.add("hl");tr.classList.add("hl");};
+  const off=()=>{svg.classList.remove("focus");wires[i].classList.remove("hl");tr.classList.remove("hl");};
+  tr.addEventListener("mouseenter",on); tr.addEventListener("mouseleave",off);
+  wires[i].addEventListener("mouseenter",on); wires[i].addEventListener("mouseleave",off);
+  tb.appendChild(tr);
+});
+function prog(){document.getElementById("prog").textContent=`${done.size}/${W.length} kabel terpasang`+(done.size===W.length?" ✓":"");}
+prog();
+document.getElementById("reset").onclick=()=>{done.clear();localStorage.removeItem(KEY);document.querySelectorAll("#tbl input").forEach((c,i)=>{c.checked=false;c.dispatchEvent(new Event("change"));});};
+document.getElementById("copy").onclick=()=>{navigator.clipboard.writeText(document.getElementById("dts").textContent).then(()=>{document.getElementById("copied").textContent="tersalin";setTimeout(()=>document.getElementById("copied").textContent="",1500);});};
+
+// ---------- checklist daya ----------
+const STEPS = [
+  ["Ukur tegangan LiPo #1 dan #2", "selisih harus &lt; 0.05 V; kalau lebih, cas dulu masing-masing sampai penuh"],
+  ["Cek PCB proteksi di ujung kabel tiap LiPo", "papan kecil berselotip kuning; kalau tidak ada, tambah BMS 1S ≥3 A"],
+  ["Sambung + ke + dan − ke − (paralel)", "merah ke merah, hitam ke hitam"],
+  ["Solder + baterai ke pad B+ modul", "pastikan nama pad dari foto close-up"],
+  ["Solder − baterai ke pad B− modul", ""],
+  ["Ukur output OUT 5V ke G", "harus 5.0–5.2 V, BELUM disambung ke Orange Pi"],
+  ["Tes ngecas lewat USB-C modul", "LED modul nyala/kedip"],
+  ["OUT 5V → kaki tengah saklar", "saklar ≥2 A, hanya di jalur +"],
+  ["Kaki samping saklar → elco (+) → Orange Pi pin 4", "elco dekat Orange Pi"],
+  ["G modul + kaki − elco → Orange Pi pin 6", ""],
+  ["Cek polaritas 3× lalu nyalakan saklar", "Orange Pi boot, LED hijau"],
+];
+const KEY2="pinguterm-power-v1", done2=new Set(JSON.parse(localStorage.getItem(KEY2)||"[]"));
+const tb2=document.querySelector("#tbl2 tbody");
+STEPS.forEach((st,i)=>{
+  const tr=document.createElement("tr"); tr.className="row";
+  tr.innerHTML=`<td><input type="checkbox"></td><td><b>${i+1}.</b> ${st[0]}</td><td style="color:var(--mut)">${st[1]}</td>`;
+  const cb=tr.querySelector("input");
+  const apply=()=>tr.classList.toggle("done",cb.checked);
+  cb.checked=done2.has(i); apply();
+  cb.addEventListener("change",()=>{cb.checked?done2.add(i):done2.delete(i);localStorage.setItem(KEY2,JSON.stringify([...done2]));apply();prog2();});
+  tb2.appendChild(tr);
+});
+function prog2(){document.getElementById("prog2").textContent=`${done2.size}/${STEPS.length} langkah selesai`+(done2.size===STEPS.length?" ✓":"");}
+prog2();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# PinguTerm: Shift/Alt + panah di console Linux (LCD/yaft) mengirim kode xterm,
+# supaya binding tmux S-Left/M-Left jalan. Bawaan kernel: Alt+Kiri/Kanan = ganti VT
+# (pindah VT tetap bisa lewat Ctrl+Alt+F1..F6). Dimuat oleh pinguterm-boot (loadkeys).
+shift keycode 103 = F200
+shift keycode 108 = F201
+shift keycode 106 = F202
+shift keycode 105 = F203
+alt   keycode 103 = F204
+alt   keycode 108 = F205
+alt   keycode 106 = F206
+alt   keycode 105 = F207
+string F200 = "\033[1;2A"
+string F201 = "\033[1;2B"
+string F202 = "\033[1;2C"
+string F203 = "\033[1;2D"
+string F204 = "\033[1;3A"
+string F205 = "\033[1;3B"
+string F206 = "\033[1;3C"
+string F207 = "\033[1;3D"

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+  </defs>
+  <rect width="1100" height="620" fill="#ffffff"/>
+  <text x="20" y="32" font-size="20" font-weight="bold" fill="#111">PinguTerm v2 – wiring (Orange Pi Zero 3)</text>
+  <text x="20" y="54" fill="#555">red = +5 V / BAT+   black = GND   blue = I²C   yellow = 3.3 V   purple = HDMI   green = USB</text>
+
+  <!-- batteries -->
+  <rect x="20" y="90" width="170" height="54" rx="6" fill="#fff3d6" stroke="#b07800"/>
+  <text x="105" y="112" text-anchor="middle" font-weight="bold">LiPo #1 3.7 V</text>
+  <text x="105" y="131" text-anchor="middle" fill="#555">55×35×10</text>
+  <rect x="20" y="160" width="170" height="54" rx="6" fill="#fff3d6" stroke="#b07800"/>
+  <text x="105" y="182" text-anchor="middle" font-weight="bold">LiPo #2 3.7 V</text>
+  <text x="105" y="201" text-anchor="middle" fill="#555">parallel (1S2P)</text>
+
+  <!-- charger -->
+  <rect x="270" y="90" width="190" height="124" rx="6" fill="#e8f1ff" stroke="#2a5db0"/>
+  <text x="365" y="114" text-anchor="middle" font-weight="bold">Charger / boost</text>
+  <text x="365" y="133" text-anchor="middle" fill="#555">IP5306, 25×20</text>
+  <text x="365" y="152" text-anchor="middle" fill="#555">USB-C in (left wall)</text>
+  <text x="280" y="180" fill="#111">B+ / B−</text>
+  <text x="450" y="180" text-anchor="end" fill="#111">OUT 5V / GND</text>
+
+  <!-- battery wires -->
+  <path d="M190,110 H230 V170 H270" stroke="#d11" stroke-width="3" fill="none"/>
+  <path d="M190,180 H230" stroke="#d11" stroke-width="3" fill="none"/>
+  <path d="M190,128 H220 V196 H270" stroke="#111" stroke-width="3" fill="none"/>
+  <path d="M190,198 H220" stroke="#111" stroke-width="3" fill="none"/>
+
+  <!-- switch -->
+  <rect x="520" y="140" width="110" height="50" rx="6" fill="#f2f2f2" stroke="#555"/>
+  <text x="575" y="162" text-anchor="middle" font-weight="bold">Switch</text>
+  <text x="575" y="180" text-anchor="middle" fill="#555">13×8, +5 V only</text>
+  <path d="M460,165 H520" stroke="#d11" stroke-width="3" fill="none"/>
+
+  <!-- cap -->
+  <rect x="680" y="230" width="120" height="44" rx="6" fill="#f2f2f2" stroke="#555"/>
+  <text x="740" y="250" text-anchor="middle" font-weight="bold">1000 µF</text>
+  <text x="740" y="266" text-anchor="middle" fill="#555">10–16 V, at board</text>
+
+  <!-- board -->
+  <rect x="860" y="90" width="220" height="330" rx="8" fill="#ffe9e0" stroke="#c0502a"/>
+  <text x="970" y="114" text-anchor="middle" font-weight="bold">Orange Pi Zero 3</text>
+  <text x="970" y="132" text-anchor="middle" fill="#555">26-pin header</text>
+  <text x="872" y="165">pin 4  5 V</text>
+  <text x="872" y="200">pin 6  GND</text>
+  <text x="872" y="245">pin 1  3.3 V</text>
+  <text x="872" y="270">pin 3  SDA (PH5)</text>
+  <text x="872" y="295">pin 5  SCL (PH4)</text>
+  <text x="872" y="320">pin 9  GND</text>
+  <text x="970" y="352" text-anchor="middle" fill="#555">13-pin: 1 5V · 2 GND · 3/4 USB2</text>
+  <text x="872" y="400">micro-HDMI (top wall)</text>
+
+  <!-- 5V to board -->
+  <path d="M630,160 H860" stroke="#d11" stroke-width="3" fill="none" marker-end="url(#a)"/>
+  <path d="M460,196 H500 V210 H840 V195 H860" stroke="#111" stroke-width="3" fill="none"/>
+  <path d="M720,160 V230" stroke="#d11" stroke-width="2" fill="none"/>
+  <path d="M760,210 V230" stroke="#111" stroke-width="2" fill="none"/>
+
+  <!-- MAX17048 -->
+  <rect x="520" y="300" width="200" height="110" rx="6" fill="#e6f7f2" stroke="#1d8a6b"/>
+  <text x="620" y="324" text-anchor="middle" font-weight="bold">MAX17048 (optional)</text>
+  <text x="530" y="348">CELL+ / BAT</text>
+  <text x="530" y="368">GND</text>
+  <text x="710" y="348" text-anchor="end">VIN 3.3 V</text>
+  <text x="710" y="368" text-anchor="end">SDA</text>
+  <text x="710" y="388" text-anchor="end">SCL</text>
+  <path d="M230,170 V344 H520" stroke="#d11" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+  <path d="M220,196 V364 H520" stroke="#111" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+  <path d="M720,344 H800 V241 H860" stroke="#d1a000" stroke-width="2" fill="none"/>
+  <path d="M720,364 H815 V266 H860" stroke="#2a5db0" stroke-width="2" fill="none"/>
+  <path d="M720,384 H830 V291 H860" stroke="#2a5db0" stroke-width="2" fill="none"/>
+  <path d="M620,410 V430 H845 V316 H860" stroke="#111" stroke-width="2" fill="none"/>
+
+  <!-- LCD -->
+  <rect x="270" y="470" width="300" height="120" rx="8" fill="#efe6ff" stroke="#6b3fb0"/>
+  <text x="420" y="494" text-anchor="middle" font-weight="bold">Waveshare 5" HDMI LCD (B)</text>
+  <text x="420" y="514" text-anchor="middle" fill="#555">right edge: HDMI-A · micro-USB · backlight</text>
+  <text x="282" y="545">HDMI-A ← A3</text>
+  <text x="282" y="570">micro-USB "Touch" (5 V + touch)</text>
+
+  <!-- FPC -->
+  <rect x="640" y="470" width="190" height="56" rx="6" fill="#f2f2f2" stroke="#6b3fb0"/>
+  <text x="735" y="493" text-anchor="middle" font-weight="bold">FPC kit</text>
+  <text x="735" y="512" text-anchor="middle" fill="#555">D2 ⟷ 15 cm ribbon ⟷ A3</text>
+  <path d="M960,420 V498 H830" stroke="#6b3fb0" stroke-width="4" fill="none"/>
+  <path d="M640,498 H600 V540 H570" stroke="#6b3fb0" stroke-width="4" fill="none" marker-end="url(#a)"/>
+
+  <!-- touch USB -->
+  <path d="M570,566 H1000 V420" stroke="#1a9a3a" stroke-width="3" fill="none" stroke-dasharray="8 4"/>
+  <text x="640" y="560" fill="#1a9a3a">USB: 13-pin header USB2 (pins 1–4) or USB-A outside</text>
+
+  <text x="20" y="612" fill="#777" font-size="12">Not to scale. Keyboard (Mini M7) is Bluetooth with its own battery – no wiring. Never plug a charger into the board's own USB-C while the 5 V line is connected.</text>
+</svg>

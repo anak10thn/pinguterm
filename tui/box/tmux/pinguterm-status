@@ -1,0 +1,127 @@
+#!/bin/sh
+# Indikator status bar tmux PinguTerm (dipanggil tmux tiap status-interval).
+# Pakai: pinguterm-status [lebar_layar]
+# Keluaran: segmen berformat tmux (#[fg=..]). Segmen dibuang otomatis kalau layar sempit.
+W=${1:-80}
+RUN=/run/pinguterm-status
+mkdir -p "$RUN" 2>/dev/null
+
+DIM="#[fg=colour244]"; TXT="#[fg=colour250]"; ACC="#[fg=colour39]"
+OK="#[fg=colour114]"; WARN="#[fg=colour214]"; BAD="#[fg=colour203]"
+SEP="${DIM}│"
+out=""
+add() { out="$out$SEP $1 "; }
+
+# ---- CPU % (selisih /proc/stat sejak panggilan terakhir) ----
+cpu() {
+    read -r _ u n s i w x y z _ < /proc/stat
+    tot=$((u + n + s + i + w + x + y + z)); idle=$((i + w))
+    prev=$(cat "$RUN/cpu" 2>/dev/null); echo "$tot $idle" > "$RUN/cpu"
+    set -- $prev
+    if [ -n "$1" ] && [ "$tot" -gt "$1" ]; then
+        p=$(( (100 * ((tot - $1) - (idle - $2))) / (tot - $1) ))
+    else p=0; fi
+    c=$OK; [ "$p" -ge 50 ] && c=$WARN; [ "$p" -ge 85 ] && c=$BAD
+    printf '%s' "${DIM}cpu ${c}${p}%"
+}
+
+# ---- suhu ----
+temp() {
+    t=0
+    for f in /sys/class/thermal/thermal_zone*/temp; do
+        v=$(cat "$f" 2>/dev/null) || continue; [ "$v" -gt "$t" ] && t=$v
+    done
+    t=$((t / 1000)); c=$OK; [ "$t" -ge 65 ] && c=$WARN; [ "$t" -ge 75 ] && c=$BAD
+    printf '%s' "${c}${t}°"
+}
+
+# ---- RAM ----
+ram() {
+    awk -v d="$DIM" -v ok="$OK" -v wa="$WARN" '/MemTotal/{t=$2}/MemAvailable/{a=$2}
+        END{p=int((t-a)*100/t); c=(p>=80)?wa:ok; printf "%sram %s%d%%", d, c, p}' /proc/meminfo
+}
+
+# ---- jaringan: WiFi (SSID + sinyal) / LAN ----
+net() {
+    l=$(iw dev wlan0 link 2>/dev/null)
+    case "$l" in
+    Connected*)
+        ssid=$(printf '%s\n' "$l" | sed -n 's/^\s*SSID: //p' | cut -c1-${1:-12})
+        sig=$(printf '%s\n' "$l" | sed -n 's/^\s*signal: \(-[0-9]*\).*/\1/p')
+        sig=${sig:--100}
+        if   [ "$sig" -gt -55 ]; then b="▂▄▆█"; c=$OK
+        elif [ "$sig" -gt -65 ]; then b="▂▄▆${DIM}█"; c=$OK
+        elif [ "$sig" -gt -75 ]; then b="▂▄${DIM}▆█"; c=$WARN
+        else b="▂${DIM}▄▆█"; c=$BAD; fi
+        printf '%s' "${TXT}${ssid} ${c}${b}" ;;
+    *)
+        if ip -4 -o addr show 2>/dev/null | grep -q -E ' (end|eth|lan)[0-9]+ '; then
+            printf '%s' "${OK}lan${DIM} wifi-"
+        elif rfkill -n -o TYPE,SOFT list 2>/dev/null | grep -q 'wlan *blocked'; then
+            printf '%s' "${DIM}wifi off"
+        else
+            printf '%s' "${BAD}offline"
+        fi ;;
+    esac
+}
+
+# ---- Bluetooth: perangkat tersambung + baterainya (mis. keyboard) ----
+bt() {
+    command -v bluetoothctl >/dev/null || return
+    if ! bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+        printf '%s' "${DIM}bt off"; return
+    fi
+    dev=$(bluetoothctl devices Connected 2>/dev/null | head -1)
+    if [ -z "$dev" ]; then printf '%s' "${DIM}bt ●"; return; fi
+    mac=$(echo "$dev" | cut -d' ' -f2); name=$(echo "$dev" | cut -d' ' -f3- | cut -c1-${1:-8})
+    pct=$(bluetoothctl info "$mac" 2>/dev/null | sed -n 's/.*Battery Percentage:.*(\([0-9]*\)).*/\1/p')
+    s="${ACC}● ${TXT}${name}"
+    if [ -n "$pct" ]; then
+        c=$OK; [ "$pct" -le 30 ] && c=$WARN; [ "$pct" -le 15 ] && c=$BAD
+        s="$s ${c}${pct}%"
+    fi
+    printf '%s' "$s"
+}
+
+# ---- volume (kartu & kontrol ALSA default, dicache) ----
+vol() {
+    card=$(sed -n 's/^defaults\.ctl\.card *//p' /etc/asound.conf 2>/dev/null); card=${card:-0}
+    ctl=$(cat "$RUN/volctl.$card" 2>/dev/null)
+    if [ -z "$ctl" ]; then
+        for c in Master PCM "Line Out" Headphone DAC Speaker; do
+            amixer -c "$card" sget "$c" 2>/dev/null | grep -q pvolume && { ctl=$c; break; }
+        done
+        echo "$ctl" > "$RUN/volctl.$card"
+    fi
+    [ -n "$ctl" ] || return
+    o=$(amixer -c "$card" sget "$ctl" 2>/dev/null)
+    p=$(printf '%s' "$o" | grep -o '\[[0-9]*%\]' | head -1 | tr -d '[]%')
+    case "$o" in *"[off]"*) printf '%s' "${WARN}♪ mute"; return ;; esac
+    printf '%s' "${DIM}♪ ${TXT}${p}%"
+}
+
+# ---- baterai sistem (kalau ada fuel gauge / ADC di /sys/class/power_supply) ----
+bat() {
+    for d in /sys/class/power_supply/*; do
+        [ "$(cat "$d/type" 2>/dev/null)" = Battery ] || continue
+        p=$(cat "$d/capacity" 2>/dev/null) || continue
+        st=$(cat "$d/status" 2>/dev/null)
+        c=$OK; [ "$p" -le 30 ] && c=$WARN; [ "$p" -le 15 ] && c=$BAD
+        ch=""; [ "$st" = Charging ] && ch="+"
+        printf '%s' "${DIM}bat ${c}${p}%${ch}"; return
+    done
+    # tanpa sensor: tampilkan dari file yang bisa diisi skrip lain (mis. pembaca ADC/INA219)
+    [ -r /run/pinguterm-battery ] && printf '%s' "${DIM}bat ${OK}$(cat /run/pinguterm-battery)%"
+}
+
+# ---- susun sesuai lebar layar ----
+if [ "$W" -ge 100 ]; then
+    for s in "$(cpu)" "$(ram)" "$(temp)" "$(vol)" "$(bt 10)" "$(net 16)" "$(bat)"; do [ -n "$s" ] && add "$s"; done
+elif [ "$W" -ge 72 ]; then
+    for s in "$(cpu)" "$(temp)" "$(vol)" "$(bt 6)" "$(net 10)" "$(bat)"; do [ -n "$s" ] && add "$s"; done
+elif [ "$W" -ge 55 ]; then
+    for s in "$(temp)" "$(bt 4)" "$(net 8)" "$(bat)"; do [ -n "$s" ] && add "$s"; done
+else
+    for s in "$(net 6)" "$(bat)"; do [ -n "$s" ] && add "$s"; done
+fi
+printf '%s' "$out"
